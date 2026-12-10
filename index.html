@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>COPYCAT! Pick what nobody else will</title>
+<meta name="description" content="A live party game. Match someone and you both go BOOM.">
+<meta property="og:title" content="COPYCAT! Pick what nobody else will">
+<meta property="og:description" content="A live party game. Match someone and you both go BOOM.">
+<meta name="theme-color" content="#FFD23F">
+<link rel="icon" type="image/png" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<meta property="og:image" content="img/og.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="scene" aria-hidden="true"><div class="scene-img"></div><span class="floaty f1">🐾</span><span class="floaty f2">✨</span><span class="floaty f3">🐟</span><span class="floaty f4">🧶</span><span class="floaty f5">🐾</span></div>
+<button id="mute" class="mute" aria-label="Mute sounds" title="Sound">🔊</button>
+
+<header class="hero">
+  <div class="title-row"><h1 class="logo">COPYCAT!</h1><img class="hero-mimi" src="img/mimi.webp" alt="Mimi the cat" width="140"></div>
+  <p class="rule">Type an answer <b>nobody else</b> will type.<br>Match anyone and you <b class="boomword">both go BOOM.</b> Last cat standing wins.</p>
+</header>
+
+<main>
+  <section class="gamecard" id="gameCard">
+    <div class="gc-ribbon">🎮 THE GAME · LIVE</div>
+    <div class="gc-grid">
+      <div class="gc-left">
+        <div class="demo" aria-hidden="true">
+          <div class="demo-cat left"><div class="bubble">Python?</div><img src="img/costume5.webp" alt=""></div>
+          <div class="demo-cat right"><div class="bubble">Python!</div><img src="img/costume6.webp" alt=""></div>
+          <img class="demo-boom" src="img/boom.webp" alt="">
+        </div>
+      </div>
+      <form id="joinForm" class="gc-right" autocomplete="off">
+        <div class="next-wrap"><span class="next-label" id="nextLabel">Next game starts in</span><b class="next-clock" id="nextClock">0:20</b></div>
+        <div class="lobby-cats" id="lobbyCats"></div>
+        <p class="lobby-count" id="lobbyCount">Be the first cat in!</p>
+        <div class="join-row">
+          <div class="mycat-wrap"><button type="button" id="myCat" class="mycat" aria-label="Change your cat"></button><small>tap to change</small></div>
+          <input id="nameIn" maxlength="16" placeholder="Type your name" aria-label="Your name" required>
+        </div>
+        <button class="btn mega" id="playBtn" type="submit">PLAY ▶</button>
+      </form>
+    </div>
+  </section>
+
+  <div class="two">
+    <section class="card">
+      <h2><img class="h-ico" src="img/mimi-crown.webp" alt=""> Hall of fame</h2>
+      <ol id="board" class="board"><li class="muted">No winners yet. The crown is up for grabs.</li></ol>
+    </section>
+    <section class="card">
+      <h2>💥 Just happened</h2>
+      <ul id="feed" class="feed"><li class="muted">Quiet so far...</li></ul>
+    </section>
+  </div>
+
+  <section class="card how">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div><span>1</span><b>Join.</b> A new game starts every 2 minutes. Type your name, hit PLAY.</div>
+      <div><span>2</span><b>Type.</b> 5 questions, 12 seconds each. Type any answer you like.</div>
+      <div><span>3</span><b>Be original.</b> Same answer as anyone (or a house cat)? Both BOOM.</div>
+      <div><span>👑</span><b>Survive.</b> Questions get narrower and harder. Last cat standing wins.</div>
+    </div>
+    <p class="muted small">"The Figma!" counts the same as "figma". House cats already took the most obvious answers. Built with Supabase database functions + Realtime.</p>
+  </section>
+  <footer class="muted small">Made at Supabase Builder Day Singapore · Be the Most Original Cat</footer>
+</main>
+
+<!-- the arena: full-screen game -->
+<div id="arena" class="arena hidden" role="dialog" aria-modal="true" aria-live="polite">
+  <div class="ar-top">
+    <div class="ar-round" id="arRound">LOBBY</div>
+    <div class="ar-alive"><span class="live-dot"></span><b id="arAlive">0</b> cats alive</div>
+    <button class="ar-x" id="arExit" aria-label="Leave game">✕</button>
+  </div>
+  <div class="ar-timer"><div id="arBar"></div></div>
+  <div class="ar-stage" id="arStage"></div>
+  <div class="ar-cats" id="arCats"></div>
+</div>
+
+<div id="toast" class="toast hidden" role="status"></div>
+<div id="fx" class="fx" aria-hidden="true"></div>
+
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
