@@ -125,7 +125,15 @@ function analyse(s, upto) {
 /* ---------- arena ---------- */
 const arena = $("#arena"), stage = $("#arStage");
 function openArena() { arena.classList.remove("hidden"); document.body.classList.add("in-game"); lastView = ""; }
-$("#arExit").onclick = () => { arena.classList.add("hidden"); document.body.classList.remove("in-game"); };
+// Leaving drops you out of this match for good: PLAY then joins a fresh game instead of reopening this one.
+function leaveArena() {
+  arena.classList.add("hidden"); document.body.classList.remove("in-game");
+  myMatch = null; st = null; stFor = null; myAnswers = {}; lastView = "";
+  stage.textContent = ""; $("#arCats").textContent = ""; $("#arCats").dataset.sig = "";
+  fetchState(true);
+}
+$("#arExit").onclick = leaveArena;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !arena.classList.contains("hidden")) leaveArena(); });
 function phase() {
   const rel = now() - myMatch;
   if (rel < 0) return { k: "lobby", left: -rel };

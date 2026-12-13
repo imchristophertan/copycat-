@@ -333,7 +333,8 @@ body.in-game{overflow:hidden}
 .ar-top{position:relative;display:flex;align-items:center;gap:10px;padding:12px 14px}
 .ar-round{font-family:"Baloo 2";font-weight:800;background:var(--sun);border:3px solid var(--ink);border-radius:999px;padding:2px 16px;box-shadow:0 4px 0 var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ar-alive{display:flex;align-items:center;gap:6px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:2px 12px;box-shadow:0 4px 0 var(--ink);margin-left:auto;white-space:nowrap}
-.ar-x{border:3px solid var(--ink);background:#fff;border-radius:50%;width:42px;height:42px;font-weight:900;cursor:pointer;flex:none}
+.ar-x{border:3px solid var(--ink);background:#fff;color:var(--ink);border-radius:999px;min-height:42px;padding:4px 14px;font:inherit;font-weight:900;white-space:nowrap;box-shadow:0 4px 0 var(--ink);cursor:pointer;flex:none}
+.ar-x:hover{background:var(--coral);color:#fff}
 .ar-timer{position:relative;height:14px;margin:0 14px;background:rgba(255,255,255,.25);border:3px solid var(--ink);border-radius:999px;overflow:hidden}
 #arBar{height:100%;background:linear-gradient(90deg,#2BD4C3,#FFD23F);transform-origin:left;transition:transform .2s linear}
 #arBar.hurry{background:var(--coral);animation:flash .3s infinite alternate}
