@@ -3,7 +3,7 @@
 "use strict";
 const $ = (s, el = document) => el.querySelector(s);
 const db = window.supabase.createClient(COPYCAT.url, COPYCAT.key);
-const CYCLE = 120, LOBBY = 20, QLEN = 18, ANS = 12.5, NQ = 5;
+const LOBBY = 10, QLEN = 18, ANS = 12.5, NQ = 5, GAME = NQ * QLEN; // a match id = epoch second its first question opens
 const LEVELS = ["Warm up", "Getting tricky", "Harder", "Very hard", "FINAL ROUND"];
 
 /* ---------- art ---------- */
@@ -42,14 +42,13 @@ let me = JSON.parse(localStorage.getItem("cc_me") || "null") || {};
 me = { name: me.name || "", skin: Number.isInteger(me.skin) ? me.skin : Math.floor(Math.random() * 8) };
 let key = localStorage.getItem("cc_key");
 if (!key) { key = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(); localStorage.setItem("cc_key", key); }
-let myId = localStorage.getItem("cc_pid"), myMatch = null, offset = 0;
+let myId = localStorage.getItem("cc_pid"), myMatch = null, lobbyMatch = null, offset = 0;
 let st = null, stFor = null, lastView = "", myAnswers = {}, celebrated = {};
 const save = () => localStorage.setItem("cc_me", JSON.stringify(me));
 const now = () => Date.now() / 1000 + offset;
 const mm = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hidden"), 3000); }
 const errMsg = e => (e && e.message) || "Something went wrong. Try again!";
-function nextMatch() { const m = Math.floor(now() / CYCLE); return now() - m * CYCLE < LOBBY ? m : m + 1; }
 
 /* ---------- home ---------- */
 const nameIn = $("#nameIn"), myCatBtn = $("#myCat");
@@ -62,7 +61,7 @@ $("#joinForm").onsubmit = async e => {
   me.name = nameIn.value.trim().slice(0, 16);
   if (!me.name) { nameIn.focus(); nameIn.classList.add("wiggle"); setTimeout(() => nameIn.classList.remove("wiggle"), 500); return toast("Give your cat a name first!"); }
   save();
-  if (myMatch != null && now() < myMatch * CYCLE + CYCLE) return openArena();
+  if (myMatch != null && now() < myMatch + GAME) return openArena();
   await join();
 };
 async function join() {
@@ -72,14 +71,14 @@ async function join() {
   if (error) return toast(errMsg(error));
   offset = data.now - Date.now() / 1000;
   myId = data.player_id; localStorage.setItem("cc_pid", myId);
-  myMatch = data.match; myAnswers = {}; st = null; lastView = "";
+  myMatch = data.match; lobbyMatch = data.match; myAnswers = {}; st = null; lastView = "";
   openArena(); fetchState(true);
 }
 function tickHome() {
-  const m = nextMatch(), start = m * CYCLE + LOBBY, rel = now() - m * CYCLE;
-  $("#nextLabel").textContent = rel < 0 ? "Game in progress · next one starts in" : "Next game starts in";
-  $("#nextClock").textContent = mm(start - now());
-  $("#nextClock").classList.toggle("soon", start - now() <= 10);
+  const open = lobbyMatch != null && lobbyMatch > now();
+  $("#nextLabel").textContent = open ? "Next game starts in" : "Hit PLAY · a game starts in";
+  $("#nextClock").textContent = mm(open ? lobbyMatch - now() : LOBBY);
+  $("#nextClock").classList.toggle("soon", open);
 }
 function drawLobby(state) {
   const box = $("#lobbyCats"), list = (state && state.entrants) || [];
@@ -94,13 +93,13 @@ let fetching = false;
 async function fetchState(force) {
   if (fetching && !force) return; fetching = true;
   const inGame = myMatch != null && !$("#arena").classList.contains("hidden");
-  const target = inGame ? myMatch : nextMatch();
-  const { data, error } = await db.rpc("game_state", { p_match: target });
+  const target = inGame ? myMatch : null;
+  const { data, error } = inGame ? await db.rpc("game_state", { p_match: target }) : await db.rpc("lobby_state");
   fetching = false;
   if (error || !data) return;
   offset = data.now - Date.now() / 1000;
-  if (target === myMatch) { st = data; stFor = target; }
-  if (target === nextMatch()) drawLobby(data);
+  if (inGame) { if (target === myMatch) { st = data; stFor = target; } }
+  else { lobbyMatch = data.match; drawLobby(data.match != null ? data : null); }
   feedFrom(data);
 }
 function analyse(s, upto) {
@@ -128,13 +127,13 @@ const arena = $("#arena"), stage = $("#arStage");
 function openArena() { arena.classList.remove("hidden"); document.body.classList.add("in-game"); lastView = ""; }
 $("#arExit").onclick = () => { arena.classList.add("hidden"); document.body.classList.remove("in-game"); };
 function phase() {
-  const rel = now() - myMatch * CYCLE;
-  if (rel < LOBBY) return { k: "lobby", left: LOBBY - rel };
-  if (rel < LOBBY + NQ * QLEN) {
-    const q = Math.floor((rel - LOBBY) / QLEN), inq = (rel - LOBBY) - q * QLEN;
+  const rel = now() - myMatch;
+  if (rel < 0) return { k: "lobby", left: -rel };
+  if (rel < GAME) {
+    const q = Math.floor(rel / QLEN), inq = rel - q * QLEN;
     return inq < ANS ? { k: "ask", q, left: ANS - inq } : { k: "reveal", q, left: QLEN - inq };
   }
-  return { k: "end", left: CYCLE - rel };
+  return { k: "end", left: 0 };
 }
 function tickArena() {
   if (arena.classList.contains("hidden") || myMatch == null) return;
@@ -149,15 +148,14 @@ function tickArena() {
   // header + timer
   $("#arAlive").textContent = a ? (a.lastQ < 0 ? a.ents.length : a.alive.length) : "…";
   $("#arRound").textContent = p.k === "lobby" ? "LOBBY" : (view === "win" || view === "end") ? "GAME OVER" : `ROUND ${p.q + 1}/5 · ${LEVELS[p.q]}`;
-  const total = p.k === "lobby" ? LOBBY : p.k === "ask" ? ANS : p.k === "reveal" ? QLEN - ANS : CYCLE - LOBBY - NQ * QLEN;
+  const total = p.k === "lobby" ? LOBBY : p.k === "ask" ? ANS : p.k === "reveal" ? QLEN - ANS : 1;
   const bar = $("#arBar");
   bar.style.transform = `scaleX(${Math.max(0, Math.min(1, p.left / total))})`;
   bar.className = p.k === "ask" && p.left < 4 ? "hurry" : "";
   if (p.k === "ask" && iAmAlive && p.left < 3.2 && Math.ceil(p.left) !== tickArena.lt) { tickArena.lt = Math.ceil(p.left); sfx.tick(); }
   // live bits that change without re-rendering
-  const tl = $(".big-left:not(.next-in)", stage); if (tl) tl.textContent = Math.max(0, Math.ceil(p.left));
+  const tl = $(".big-left", stage); if (tl) tl.textContent = Math.max(0, Math.ceil(p.left));
   const ac = $(".answered", stage); if (ac && st && p.q != null) { const n = (st.answered || {})[p.q] || 0; ac.textContent = `${n} answer${n === 1 ? "" : "s"} locked in`; }
-  const nx = $(".next-in", stage); if (nx) nx.textContent = mm((Math.floor(now() / CYCLE) + (now() % CYCLE < LOBBY ? 0 : 1)) * CYCLE + LOBBY - now());
   drawArenaCats(a);
   if (view === lastView) return;
   lastView = view;
@@ -217,7 +215,7 @@ function render(view, p, a) {
   } else if (view === "win") {
     renderWin(card, a);
   } else {
-    card.append(img("img/mimi.webp", "ar-mimi bob"), el("h2", "ar-h", "That's the game!"), el("p", "ar-sub", "Next game starts in"), el("div", "big-left next-in", ""));
+    card.append(img("img/mimi.webp", "ar-mimi bob"), el("h2", "ar-h", "That's the game!"), el("p", "ar-sub", "Hit PLAY AGAIN · the next game starts in 10 seconds or less"));
     const again = el("button", "btn mega", "PLAY AGAIN ▶"); again.onclick = join; card.append(again);
   }
 }
@@ -265,7 +263,7 @@ function renderWin(card, a) {
     card.append(el("p", "ar-sub", names.length > 1 ? "Shared crown! Last cats standing:" : "Last cat standing:"), el("h2", "winner-name", names.join(" & ")));
     if (a.winners.includes(myId)) card.append(el("p", "you-won", "That's YOU! Most Original Cat 👑"));
   }
-  card.append(el("p", "ar-sub", "Next game starts in"), el("div", "big-left next-in", ""));
+  card.append(el("p", "ar-sub", "Hit PLAY AGAIN · the next game starts in 10 seconds or less"));
   const again = el("button", "btn mega", "PLAY AGAIN ▶"); again.onclick = join; card.append(again);
   const k = "win" + myMatch; if (!celebrated[k]) { celebrated[k] = 1; sfx.win(); confetti(); setTimeout(confetti, 600); }
 }
